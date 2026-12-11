@@ -10,7 +10,7 @@ import com.android.billingclient.api.*
  *
  * Setup:
  * 1. Add to build.gradle:
- *    implementation "com.android.billingclient:billing-ktx:6.1.0"
+ *    implementation "com.android.billingclient:billing-ktx:8.0.0"
  *
  * 2. Create a product in Google Play Console:
  *    Product ID: "macrokey_pro"
@@ -76,7 +76,9 @@ class BillingManager(
 
         billingClient = BillingClient.newBuilder(context)
             .setListener(purchasesUpdatedListener)
-            .enablePendingPurchases()
+            .enablePendingPurchases(
+                PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()
+            )
             .build()
 
         billingClient?.startConnection(object : BillingClientStateListener {
@@ -114,11 +116,11 @@ class BillingManager(
             .setProductList(productList)
             .build()
 
-        billingClient?.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
+        billingClient?.queryProductDetailsAsync(params) { billingResult, productDetailsResult ->
             synchronized(callbackLock) {
                 isQueryingProduct = false
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    productDetails = productDetailsList.firstOrNull()
+                    productDetails = productDetailsResult.productDetailsList.firstOrNull()
                     Log.d(TAG, "Product found: ${productDetails?.title}")
                 } else {
                     Log.e(TAG, "Product query failed: ${billingResult.debugMessage}")
